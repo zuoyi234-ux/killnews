@@ -14,6 +14,7 @@ export default function NewsFeed({
 }) {
   const [items, setItems] = useState<NewsItem[]>([]);
   const [activeSource, setActiveSource] = useState<SourceKey>('all');
+  const [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -38,12 +39,41 @@ export default function NewsFeed({
     return () => clearInterval(id);
   }, [fetchNews]);
 
-  const visible = activeSource === 'all'
-    ? items
-    : items.filter((n) => n.sourceKey === activeSource);
+  const keyword = query.trim().toLowerCase();
+  const visible = items
+    .filter((n) => activeSource === 'all' || n.sourceKey === activeSource)
+    .filter((n) => !keyword || n.title.toLowerCase().includes(keyword) || n.summary.toLowerCase().includes(keyword));
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Search bar */}
+      <div className="relative">
+        <svg
+          className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none"
+          fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"
+        >
+          <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z" />
+        </svg>
+        <input
+          type="text"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="搜索新闻标题..."
+          className="w-full pl-9 pr-9 py-2 text-sm bg-white border border-gray-200 rounded-lg outline-none focus:border-blue-400 focus:ring-2 focus:ring-blue-100 transition-all placeholder-gray-400"
+        />
+        {query && (
+          <button
+            onClick={() => setQuery('')}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            aria-label="清除搜索"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        )}
+      </div>
+
       <SourceTabs active={activeSource} onChange={setActiveSource} />
 
       {loading && (
@@ -70,7 +100,9 @@ export default function NewsFeed({
       )}
 
       {!loading && !error && visible.length === 0 && (
-        <div className="text-center text-gray-400 py-12 text-sm">No articles found.</div>
+        <div className="text-center text-gray-400 py-12 text-sm">
+          {keyword ? `没有找到包含「${query.trim()}」的新闻` : '暂无新闻'}
+        </div>
       )}
 
       {!loading && visible.length > 0 && (
